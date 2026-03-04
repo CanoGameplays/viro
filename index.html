@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathoChallenge VET</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    text-align:center;
+}
+.screen{display:none;min-height:100vh;padding:30px;}
+.active{display:block;}
+
+h1{font-size:2.5em;}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:1em;
+    margin:10px;
+    transition:0.2s;
+}
+
+button:hover{transform:scale(1.05);}
+
+.option{
+    width:85%;
+    display:block;
+    margin:10px auto;
+    background:#1abc9c;
+    color:white;
+}
+
+.correct{background:#27ae60 !important;}
+.wrong{background:#e74c3c !important;}
+
+#timerBar{
+    width:100%;
+    height:15px;
+    background:#444;
+    border-radius:10px;
+    margin:15px 0;
+    overflow:hidden;
+}
+
+#timerFill{
+    height:100%;
+    width:100%;
+    background:#f1c40f;
+    transition:width 1s linear;
+}
+
+#scoreBoard{margin-bottom:15px;}
+
+table{margin:auto;border-collapse:collapse;}
+td,th{border:1px solid white;padding:8px 15px;}
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+<h1>🦠 PathoChallenge VET 🧠</h1>
+<p>Modo Competitivo – 20 segundos por pregunta</p>
+<input type="text" id="playerName" placeholder="Nombre del jugador"
+style="padding:10px;border-radius:6px;border:none;">
+<br><br>
+<button onclick="startGame()">Iniciar</button>
+</div>
+
+<div id="gameScreen" class="screen">
+<div id="scoreBoard">
+Puntos: <span id="score">0</span> | Combo: <span id="combo">0</span>
+</div>
+
+<div id="timerBar"><div id="timerFill"></div></div>
+
+<h2 id="question"></h2>
+<div id="options"></div>
+</div>
+
+<div id="resultScreen" class="screen">
+<h1>🏆 Resultado Final</h1>
+<p>Puntuación: <span id="finalScore"></span></p>
+<p id="rank"></p>
+
+<h3>Top 5 Ranking</h3>
+<table id="rankingTable">
+<tr><th>Jugador</th><th>Puntos</th></tr>
+</table>
+
+<br>
+<button onclick="location.reload()">Jugar otra vez</button>
+</div>
+
+<script>
+
+const questions = [
+
+{q:"¿Qué característica distingue a las bacterias Gram negativas?",
+o:["Presencia de membrana externa con LPS",
+"Pared gruesa de peptidoglucano",
+"Ausencia de pared celular",
+"Núcleo definido"],a:0},
+
+{q:"¿Cuál es un factor de virulencia bacteriano?",
+o:["Endotoxina",
+"Ribosoma",
+"Membrana plasmática",
+"Flagelo estructural sin función patógena"],a:0},
+
+{q:"El periodo de incubación se define como:",
+o:["Tiempo entre infección y aparición de signos clínicos",
+"Duración total de la enfermedad",
+"Tiempo de tratamiento",
+"Fase de recuperación"],a:0},
+
+{q:"¿Qué mecanismo utilizan muchos virus para replicarse?",
+o:["Secuestro de maquinaria celular del huésped",
+"Fisión binaria",
+"Gemación bacteriana",
+"Síntesis autónoma extracelular"],a:0},
+
+{q:"Una zoonosis es:",
+o:["Enfermedad transmitida entre animales y humanos",
+"Enfermedad exclusiva humana",
+"Patología genética",
+"Infección vegetal"],a:0},
+
+{q:"¿Cuál es parte de la respuesta inmune innata?",
+o:["Macrófagos",
+"Linfocitos B de memoria",
+"Anticuerpos específicos",
+"Vacunación"],a:0},
+
+{q:"La septicemia implica:",
+o:["Diseminación sistémica de patógenos en sangre",
+"Infección localizada",
+"Respuesta alérgica",
+"Fiebre leve"],a:0},
+
+{q:"Un ejemplo de transmisión indirecta es:",
+o:["Vector biológico como mosquito",
+"Mordedura directa",
+"Contacto piel a piel",
+"Lactancia materna"],a:0},
+
+{q:"La patogenicidad se refiere a:",
+o:["Capacidad de causar enfermedad",
+"Capacidad de multiplicarse in vitro",
+"Resistencia ambiental",
+"Tamaño del microorganismo"],a:0},
+
+{q:"¿Qué célula produce anticuerpos?",
+o:["Linfocito B",
+"Neutrófilo",
+"Macrófago",
+"Plaqueta"],a:0},
+
+{q:"En veterinaria, la epidemiología estudia:",
+o:["Distribución y determinantes de enfermedad en poblaciones animales",
+"Estructura ósea",
+"Genética molecular humana",
+"Nutrición vegetal"],a:0},
+
+{q:"La resistencia antimicrobiana ocurre cuando:",
+o:["El microorganismo sobrevive a la acción del fármaco",
+"El animal mejora",
+"Se aumenta la dosis",
+"Se elimina el patógeno"],a:0},
+
+{q:"Un vector biológico permite:",
+o:["Multiplicación del agente dentro del vector",
+"Transporte inerte del agente",
+"Eliminación del patógeno",
+"Neutralización del virus"],a:0},
+
+{q:"La inflamación es:",
+o:["Respuesta fisiológica ante daño o infección",
+"Tipo de bacteria",
+"Antibiótico natural",
+"Virus ARN"],a:0},
+
+{q:"Un reservorio es:",
+o:["Hábitat natural del agente infeccioso",
+"Hospital veterinario",
+"Vacuna viva",
+"Respuesta inmune"],a:0},
+
+{q:"La inmunidad adaptativa se caracteriza por:",
+o:["Especificidad y memoria",
+"Respuesta inmediata inespecífica",
+"Ausencia de linfocitos",
+"Falta de anticuerpos"],a:0},
+
+{q:"¿Qué estructura bacteriana favorece adhesión?",
+o:["Fimbrias",
+"Ribosoma",
+"Citoplasma",
+"Núcleo"],a:0},
+
+{q:"Una pandemia implica:",
+o:["Diseminación mundial de una enfermedad",
+"Brotes locales",
+"Enfermedad genética",
+"Infección leve"],a:0},
+
+{q:"¿Qué tipo de patógeno requiere célula viva para replicarse?",
+o:["Virus",
+"Hongo saprofito",
+"Bacteria libre",
+"Protozoario extracelular independiente"],a:0},
+
+{q:"La vacunación genera:",
+o:["Memoria inmunológica",
+"Inmunosupresión permanente",
+"Mutación viral",
+"Septicemia"],a:0},
+
+{q:"La morbilidad mide:",
+o:["Número de animales enfermos",
+"Número de muertos",
+"Nivel de anticuerpos",
+"Peso corporal"],a:0},
+
+{q:"La letalidad se refiere a:",
+o:["Proporción de muertes entre los enfermos",
+"Número total de casos",
+"Tasa de vacunación",
+"Periodo de incubación"],a:0},
+
+{q:"Un huésped susceptible es aquel que:",
+o:["Carece de inmunidad protectora",
+"Está vacunado",
+"Es resistente genéticamente",
+"No tiene contacto con el agente"],a:0},
+
+{q:"La transmisión vertical ocurre cuando:",
+o:["El agente pasa de madre a cría",
+"Se transmite por aire",
+"Se transmite por agua",
+"Se transmite por vector"],a:0},
+
+{q:"La bioseguridad en clínica veterinaria busca:",
+o:["Prevenir diseminación de agentes infecciosos",
+"Aumentar virulencia",
+"Modificar genética",
+"Eliminar vacunación"],a:0}
+
+];
+
+let current=0,score=0,combo=0,time=20,timer,player="";
+let shuffledQuestions=[];
+
+function shuffle(array){
+return array.sort(()=>Math.random()-0.5);
+}
+
+function startGame(){
+player=document.getElementById("playerName").value||"Jugador";
+shuffledQuestions=shuffle([...questions]);
+document.getElementById("startScreen").classList.remove("active");
+document.getElementById("gameScreen").classList.add("active");
+loadQuestion();
+}
+
+function loadQuestion(){
+if(current>=25){endGame();return;}
+let qObj=shuffledQuestions[current];
+let options=shuffle([...qObj.o]);
+let correctText=qObj.o[qObj.a];
+
+document.getElementById("question").textContent=qObj.q;
+let optionsDiv=document.getElementById("options");
+optionsDiv.innerHTML="";
+
+options.forEach(opt=>{
+let btn=document.createElement("button");
+btn.textContent=opt;
+btn.classList.add("option");
+btn.onclick=()=>selectAnswer(btn,opt===correctText);
+optionsDiv.appendChild(btn);
+});
+
+startTimer();
+}
+
+function startTimer(){
+time=20;
+document.getElementById("timerFill").style.width="100%";
+timer=setInterval(()=>{
+time--;
+document.getElementById("timerFill").style.width=(time/20*100)+"%";
+if(time<=0){
+clearInterval(timer);
+combo=0;
+current++;
+setTimeout(loadQuestion,800);
+}
+},1000);
+}
+
+function selectAnswer(btn,isCorrect){
+clearInterval(timer);
+let buttons=document.querySelectorAll(".option");
+
+buttons.forEach(b=>{
+if(b.textContent===shuffledQuestions[current].o[shuffledQuestions[current].a])
+b.classList.add("correct");
+});
+
+if(isCorrect){
+btn.classList.add("correct");
+combo++;
+score+=200+(combo*50)+(time*15);
+}else{
+btn.classList.add("wrong");
+combo=0;
+}
+
+document.getElementById("score").textContent=score;
+document.getElementById("combo").textContent=combo;
+
+setTimeout(()=>{current++;loadQuestion();},1200);
+}
+
+function endGame(){
+document.getElementById("gameScreen").classList.remove("active");
+document.getElementById("resultScreen").classList.add("active");
+document.getElementById("finalScore").textContent=score;
+
+let rank="";
+if(score<6000) rank="🧪 Nivel Básico";
+else if(score<12000) rank="🦠 Nivel Clínico";
+else rank="👑 Nivel Epidemiólogo Veterinario";
+
+document.getElementById("rank").textContent=rank;
+
+saveRanking(); loadRanking();
+}
+
+function saveRanking(){
+let ranking=JSON.parse(localStorage.getItem("rankingVet"))||[];
+ranking.push({name:player,points:score});
+ranking.sort((a,b)=>b.points-a.points);
+ranking=ranking.slice(0,5);
+localStorage.setItem("rankingVet",JSON.stringify(ranking));
+}
+
+function loadRanking(){
+let ranking=JSON.parse(localStorage.getItem("rankingVet"))||[];
+let table=document.getElementById("rankingTable");
+ranking.forEach(r=>{
+let row=table.insertRow();
+row.insertCell(0).textContent=r.name;
+row.insertCell(1).textContent=r.points;
+});
+}
+
+</script>
+</body>
+</html>
